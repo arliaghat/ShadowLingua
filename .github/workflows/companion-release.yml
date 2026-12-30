@@ -1,0 +1,89 @@
+name: Build caption companion installers
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows-x64
+          - os: macos-13
+            target: macos-x64
+          - os: macos-14
+            target: macos-arm64
+          - os: ubuntu-latest
+            target: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Configure GitHub Pages origin
+        shell: bash
+        run: |
+          owner="${GITHUB_REPOSITORY%%/*}"
+          owner="${owner,,}"
+          printf "WEB_ORIGIN = 'https://%s.github.io'\n" "$owner" > backend/release_config.py
+      - name: Install CPU PyTorch (Windows and Linux)
+        if: runner.os != 'macOS'
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu -r backend/requirements-torch-cpu.txt
+      - name: Install PyTorch (macOS)
+        if: runner.os == 'macOS'
+        run: python -m pip install -r backend/requirements-torch-cpu.txt
+      - name: Install backend and packaging dependencies
+        run: python -m pip install -r backend/requirements.txt -r packaging/requirements.txt
+      - name: Run backend tests
+        run: python -m unittest discover -s backend/tests
+      - name: Build companion executable
+        run: >-
+          pyinstaller --clean --noconfirm --onefile --noconsole
+          --name ShadowLinguaCompanion
+          --collect-all torch
+          --collect-all transformers
+          --collect-all faster_whisper
+          --collect-all av
+          --collect-all huggingface_hub
+          --specpath build/pyinstaller
+          companion_entry.py
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress --yes
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$version" packaging\windows.iss
+      - name: Build macOS installer
+        if: runner.os == 'macOS'
+        run: bash packaging/macos-build.sh "dist/ShadowLinguaCompanion" "$GITHUB_REF_NAME" "${{ matrix.target }}"
+      - name: Build Linux installer
+        if: runner.os == 'Linux'
+        run: bash packaging/linux-build.sh "dist/ShadowLinguaCompanion" "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.target }}
+          path: release/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
