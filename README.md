@@ -41,6 +41,8 @@ The static web app is published at [arliaghat.github.io/ShadowLingua](https://ar
 
 The web app does not run speech recognition itself and does not require VS Code. Automatic captions need the local caption companion, which starts in the background at sign-in and accepts requests only on `127.0.0.1`. The browser may ask permission to connect to the user's local network. The first-run setup guides users through installing the companion and downloading models.
 
+The companion API checks the request origin and uses a random, per-run bearer token for HTTP and live-caption requests. The token is held in browser memory and is not embedded in the web app. This protects the browser integration from unapproved origins; it does not defend against malicious software already running as the same operating-system user.
+
 ### Windows x64 installation
 
 The Windows x64 installer is available from the [ShadowLingua v0.2.1 GitHub Release](https://github.com/arliaghat/ShadowLingua/releases/tag/v0.2.1). You can also [download the installer directly](https://github.com/arliaghat/ShadowLingua/releases/latest/download/ShadowLinguaCompanion-windows-x64-setup.exe).

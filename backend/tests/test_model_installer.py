@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from backend.main import _is_allowed_origin, app
+from backend.main import API_TOKEN, _is_allowed_origin, app
 from backend.model_installer import install_models
 
 
@@ -51,6 +51,19 @@ class ModelInstallEndpointTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_model_install_requires_a_bearer_token(self) -> None:
+        with patch("backend.main.begin_installation") as begin_installation:
+            response = self.client.post(
+                "/api/models/install",
+                headers={
+                    "Origin": "http://localhost:5173",
+                    "X-ShadowLingua-Client": "web-app",
+                },
+            )
+
+        self.assertEqual(response.status_code, 401)
+        begin_installation.assert_not_called()
+
     def test_authorized_model_install_is_queued(self) -> None:
         with (
             patch("backend.main.begin_installation", return_value=True),
@@ -62,7 +75,11 @@ class ModelInstallEndpointTests(unittest.TestCase):
         ):
             response = self.client.post(
                 "/api/models/install",
-                headers={"X-ShadowLingua-Client": "web-app"},
+                headers={
+                    "Origin": "http://localhost:5173",
+                    "X-ShadowLingua-Client": "web-app",
+                    "Authorization": f"Bearer {API_TOKEN}",
+                },
             )
 
         self.assertEqual(response.status_code, 202)
@@ -75,7 +92,7 @@ class ModelInstallEndpointTests(unittest.TestCase):
             headers={
                 "Origin": "http://localhost:5173",
                 "Access-Control-Request-Method": "POST",
-                "Access-Control-Request-Headers": "x-shadowlingua-client",
+                "Access-Control-Request-Headers": "authorization,x-shadowlingua-client",
                 "Access-Control-Request-Private-Network": "true",
             },
         )
@@ -84,6 +101,10 @@ class ModelInstallEndpointTests(unittest.TestCase):
         self.assertEqual(
             response.headers.get("access-control-allow-private-network"),
             "true",
+        )
+        self.assertIn(
+            "authorization",
+            response.headers.get("access-control-allow-headers", "").lower(),
         )
 
     def test_untrusted_origin_does_not_get_private_network_permission(self) -> None:

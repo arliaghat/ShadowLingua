@@ -1,9 +1,11 @@
 import asyncio
+import hmac
 import json
 import logging
 import math
 import os
 import re
+import secrets
 import shutil
 import tempfile
 import time
@@ -13,11 +15,14 @@ from typing import Literal
 from dotenv import load_dotenv
 from fastapi import (
     BackgroundTasks,
+    Depends,
     FastAPI,
     File,
     Form,
     Header,
     HTTPException,
+    Request,
+    Response,
     UploadFile,
     WebSocket,
     WebSocketDisconnect,
@@ -59,6 +64,7 @@ LIVE_QUEUE_SIZE = 1
 LOCAL_ORIGIN = re.compile(r"https?://(localhost|127\.0\.0\.1)(:\d+)?")
 CLIENT_HEADER_NAME = "X-ShadowLingua-Client"
 CLIENT_HEADER_VALUE = "web-app"
+API_TOKEN = secrets.token_urlsafe(32)
 
 
 def _is_allowed_origin(origin: str) -> bool:
@@ -70,6 +76,31 @@ def _is_allowed_origin(origin: str) -> bool:
 def _require_web_client(client_header: str) -> None:
     if client_header != CLIENT_HEADER_VALUE:
         raise HTTPException(403, "Request must come from the ShadowLingua web app.")
+
+
+def _is_valid_api_token(token: str) -> bool:
+    return hmac.compare_digest(token.encode("utf-8"), API_TOKEN.encode("utf-8"))
+
+
+def _require_api_token(authorization: str) -> None:
+    scheme, separator, token = authorization.partition(" ")
+    if (
+        scheme.lower() != "bearer"
+        or not separator
+        or not _is_valid_api_token(token)
+    ):
+        raise HTTPException(401, "A valid companion session is required.")
+
+
+def _authenticate_request(
+    request: Request,
+    authorization: str = Header("", alias="Authorization"),
+    client_header: str = Header("", alias=CLIENT_HEADER_NAME),
+) -> None:
+    if not _is_allowed_origin(request.headers.get("origin", "")):
+        raise HTTPException(403, "Request origin is not allowed.")
+    _require_web_client(client_header)
+    _require_api_token(authorization)
 
 
 def _enqueue_latest_live_chunk(
@@ -89,19 +120,34 @@ def _enqueue_latest_live_chunk(
     return replaced_pending
 
 
-app = FastAPI(title="ShadowLingua local caption service", version="0.1.0")
+app = FastAPI(title="ShadowLingua local caption service", version="0.2.2")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[WEB_ORIGIN] if WEB_ORIGIN else [],
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", CLIENT_HEADER_NAME],
+    allow_headers=["Content-Type", CLIENT_HEADER_NAME, "Authorization"],
     allow_private_network=True,
 )
 
 
+@app.post("/api/auth/session")
+def create_auth_session(
+    request: Request,
+    response: Response,
+    client_header: str = Header("", alias=CLIENT_HEADER_NAME),
+) -> dict[str, str]:
+    if not _is_allowed_origin(request.headers.get("origin", "")):
+        raise HTTPException(403, "Request origin is not allowed.")
+    _require_web_client(client_header)
+    response.headers["Cache-Control"] = "no-store"
+    return {"access_token": API_TOKEN}
+
+
 @app.get("/api/health")
-def health() -> dict[str, object]:
+def health(
+    _: None = Depends(_authenticate_request),
+) -> dict[str, object]:
     readiness = models_ready()
     return {
         "status": "ok",
@@ -115,7 +161,8 @@ def health() -> dict[str, object]:
 @app.websocket("/api/live-captions")
 async def live_captions(websocket: WebSocket) -> None:
     origin = websocket.headers.get("origin", "")
-    if not _is_allowed_origin(origin):
+    token = websocket.query_params.get("access_token", "")
+    if not _is_allowed_origin(origin) or not _is_valid_api_token(token):
         await websocket.close(code=1008)
         return
     await websocket.accept()
@@ -474,9 +521,8 @@ async def live_captions(websocket: WebSocket) -> None:
 @app.post("/api/models/install", status_code=202)
 def start_model_installation(
     background_tasks: BackgroundTasks,
-    client_header: str = Header("", alias=CLIENT_HEADER_NAME),
+    _: None = Depends(_authenticate_request),
 ) -> dict[str, str | None]:
-    _require_web_client(client_header)
     if not begin_installation():
         return installation_status()
     background_tasks.add_task(run_installation)
@@ -488,9 +534,8 @@ def generate_captions(
     video: UploadFile = File(...),
     mode: Literal["offline", "cloud", "automatic"] = Form("offline"),
     explicit_cloud_consent: bool = Form(False),
-    client_header: str = Header("", alias=CLIENT_HEADER_NAME),
+    _: None = Depends(_authenticate_request),
 ) -> dict[str, object]:
-    _require_web_client(client_header)
     filename = Path(video.filename or "").name
     suffix = Path(filename).suffix.lower()
     if suffix not in {".mp4", ".webm"}:

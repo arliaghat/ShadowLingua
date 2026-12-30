@@ -77,6 +77,8 @@ const PROCESSING_MODE_KEY = 'shadowlingua-processing-mode-v1';
 const SETUP_PROMPT_KEY = 'shadowlingua-caption-setup-dismissed-v1';
 const LOCAL_API_URL = 'http://127.0.0.1:8000';
 const LOCAL_API_HEADERS = { 'X-ShadowLingua-Client': 'web-app' };
+let localApiToken: string | null = null;
+let localApiTokenRequest: Promise<string> | null = null;
 const PLAYBACK_RATES = [0.5, 0.75, 0.9, 1, 1.25];
 const DEMO_SUBTITLE_IDS = new Set([...SAMPLE_SUBTITLES, ...GERMAN_SAMPLE_SUBTITLES].map((subtitle) => subtitle.id));
 const LIVE_SAMPLE_RATE = 16_000;
@@ -86,6 +88,46 @@ const EMPTY_SNAPSHOT: PlaybackSnapshot = {
   paused: true,
   ready: false,
 };
+
+async function acquireLocalApiToken(): Promise<string> {
+  if (localApiToken) return localApiToken;
+  if (localApiTokenRequest) return localApiTokenRequest;
+
+  const request = (async () => {
+    const response = await fetch(`${LOCAL_API_URL}/api/auth/session`, {
+      method: 'POST',
+      headers: LOCAL_API_HEADERS,
+    });
+    if (!response.ok) {
+      throw new Error(`Local companion authentication failed (HTTP ${response.status}).`);
+    }
+    const payload = await response.json() as { access_token?: unknown };
+    if (typeof payload.access_token !== 'string' || !payload.access_token) {
+      throw new Error('Local companion returned an invalid authentication token.');
+    }
+    localApiToken = payload.access_token;
+    return payload.access_token;
+  })();
+  localApiTokenRequest = request;
+  try {
+    return await request;
+  } finally {
+    if (localApiTokenRequest === request) localApiTokenRequest = null;
+  }
+}
+
+async function fetchLocalApi(path: string, init: RequestInit = {}): Promise<Response> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const token = await acquireLocalApiToken();
+    const headers = new Headers(init.headers);
+    headers.set('X-ShadowLingua-Client', 'web-app');
+    headers.set('Authorization', `Bearer ${token}`);
+    const response = await fetch(`${LOCAL_API_URL}${path}`, { ...init, headers });
+    if (response.status !== 401 || attempt === 1) return response;
+    localApiToken = null;
+  }
+  throw new Error('Local companion authentication failed.');
+}
 
 function readSetupPromptDismissed(): boolean {
   try {
@@ -588,7 +630,7 @@ function App() {
     let backendWasConnected = false;
     const checkApi = async () => {
       try {
-        const response = await fetch(`${LOCAL_API_URL}/api/health`, { headers: LOCAL_API_HEADERS });
+        const response = await fetchLocalApi('/api/health');
         if (!response.ok) throw new Error(`Backend responded with HTTP ${response.status}.`);
         const health = await response.json() as LocalApiHealth;
         backendWasConnected = true;
@@ -780,9 +822,8 @@ function App() {
     form.append('video', selectedVideoFile);
     form.append('mode', mode);
     form.append('explicit_cloud_consent', String(cloudConsent));
-    const response = await fetch(`${LOCAL_API_URL}/api/captions`, {
+    const response = await fetchLocalApi('/api/captions', {
       method: 'POST',
-      headers: LOCAL_API_HEADERS,
       body: form,
     });
     let payload: unknown;
@@ -823,9 +864,8 @@ function App() {
   async function startModelInstallation() {
     setModelInstallError('');
     try {
-      const response = await fetch(`${LOCAL_API_URL}/api/models/install`, {
+      const response = await fetchLocalApi('/api/models/install', {
         method: 'POST',
-        headers: LOCAL_API_HEADERS,
       });
       const payload = await response.json() as { status?: unknown; error?: unknown };
       if (!response.ok) {
@@ -1152,6 +1192,14 @@ function App() {
       showMessage('The local video player is not ready yet.');
       return;
     }
+    let authToken: string;
+    try {
+      authToken = await acquireLocalApiToken();
+    } catch (error) {
+      setLiveStatus(`Could not authenticate with the local caption service: ${String(error)}`);
+      showMessage(`Could not authenticate with the local caption service: ${String(error)}`);
+      return;
+    }
 
     liveGenerationRef.current = 0;
     livePendingChunksRef.current = [];
@@ -1171,7 +1219,9 @@ function App() {
 
     let socket: WebSocket;
     try {
-      socket = new WebSocket('ws://127.0.0.1:8000/api/live-captions');
+      socket = new WebSocket(
+        `ws://127.0.0.1:8000/api/live-captions?access_token=${encodeURIComponent(authToken)}`,
+      );
     } catch (error) {
       setIsLiveActive(false);
       setLiveStatus(`Could not connect to the local caption service: ${String(error)}`);
