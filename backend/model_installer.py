@@ -2,6 +2,7 @@ import logging
 import threading
 
 from huggingface_hub import snapshot_download
+from huggingface_hub.utils import disable_progress_bars
 
 from .config import MODEL_ROOT
 from .local_services import TRANSLATION_REPO, WHISPER_REPO, models_ready
@@ -25,6 +26,7 @@ def installation_status() -> dict[str, str | None]:
 
 
 def install_models() -> None:
+    disable_progress_bars()
     MODEL_ROOT.mkdir(parents=True, exist_ok=True)
     for repository in (WHISPER_REPO, TRANSLATION_REPO):
         model_path = MODEL_ROOT / repository.replace("/", "--")

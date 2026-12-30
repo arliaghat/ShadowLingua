@@ -22,10 +22,12 @@ class ModelDownloadTests(unittest.TestCase):
 
             with (
                 patch("backend.model_installer.MODEL_ROOT", model_root),
+                patch("backend.model_installer.disable_progress_bars") as disable_progress,
                 patch("backend.model_installer.snapshot_download") as download,
             ):
                 install_models()
 
+            disable_progress.assert_called_once_with()
             download.assert_called_once_with(
                 "facebook/nllb-200-distilled-600M",
                 revision="f8d333a098d19b4fd9a8b18f94170487ad3f821d",
