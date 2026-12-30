@@ -37,7 +37,7 @@ $env:Path = "$nodeDir;$env:Path"
 
 ## Published website and caption companion
 
-The static web app is published at [arliaghat.github.io/ShadowLingua](https://arliaghat.github.io/ShadowLingua/). GitHub Pages build and deployment success were reported for the project; these results have not been independently verified as part of this documentation update.
+The static web app is published at [arliaghat.github.io/ShadowLingua](https://arliaghat.github.io/ShadowLingua/), and the page loaded in a browser during this documentation update. GitHub Pages build and deployment success were reported for the project but were not independently checked.
 
 The web app does not run speech recognition itself and does not require VS Code. Automatic captions need the local caption companion, which starts in the background at sign-in and accepts requests only on `127.0.0.1`. The browser may ask permission to connect to the user's local network. The first-run setup guides users through installing the companion and downloading models.
 

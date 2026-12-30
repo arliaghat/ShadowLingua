@@ -9,7 +9,7 @@
 - **Website:** [https://arliaghat.github.io/ShadowLingua/](https://arliaghat.github.io/ShadowLingua/)
 - **Pages build:** Reported successful.
 - **Pages deployment:** Reported successful.
-- **Website availability:** Reported published; not independently checked for this status update.
+- **Website availability:** The page loaded in a browser during this documentation update; no deeper functional test was performed.
 - **Vite base path:** `./`, suitable for a GitHub Pages project site under `/ShadowLingua/`.
 
 ## Companion release builds
