@@ -1,7 +1,7 @@
 # Deployment status
 
 **Status snapshot:** 2026-12-30  
-**Source:** Owner-reported workflow results, with website and Windows release-asset checks performed on this date.
+**Source:** Owner-reported Pages results and direct checks of the Windows release asset and workflow run on this date.
 
 ## GitHub Pages
 
@@ -14,16 +14,16 @@
 
 ## Companion release builds
 
-The `v0.2.0` tag is present on GitHub and points to commit `e52f12a`. A GitHub Release for this tag was published on 2026-12-30 with the Windows x64 installer attached. The following build results for the other targets reflect the owner's last check, not a current inspection of GitHub Actions:
+The `v0.2.1` tag points to commit `50fe40c`. Its Windows x64 job succeeded and a GitHub Release was published with the fixed installer. The Hugging Face progress display is disabled for model downloads so the headless companion does not attempt to write to a missing console. The Linux x64 job failed in backend tests; macOS ARM64 was cancelled, and macOS Intel was still queued at the last check. The latter statuses are not claims about the current state of those jobs.
 
 | Target | Reported result | Notes |
 | --- | --- | --- |
-| Windows x64 | Release asset published | `ShadowLinguaCompanion-windows-x64-setup.exe`, 307,833,500 bytes (approximately 293.6 MiB). The artifact digest matched GitHub Actions metadata; the direct download URL returned HTTP 200. The installer was not executed. |
-| macOS ARM64 | Failed | Reported unsupported runner configuration. Failure details were not investigated. |
-| Linux x64 | Failed | Failure details were not investigated. |
-| macOS Intel | Pending at last check | Current status is unknown. |
+| Windows x64 | Succeeded; release asset published | `ShadowLinguaCompanion-windows-x64-setup.exe`, 307,824,901 bytes (approximately 293.6 MiB). The artifact digest matched GitHub Actions metadata; the direct download URL returned HTTP 200. The installer was not executed. |
+| macOS ARM64 | Cancelled | No installer is included. |
+| Linux x64 | Failed | Backend tests failed; no installer is included. |
+| macOS Intel | Queued at last check | No installer is included in this release. |
 
-See the [v0.2.0 GitHub Release](https://github.com/arliaghat/ShadowLingua/releases/tag/v0.2.0), [direct Windows installer download](https://github.com/arliaghat/ShadowLingua/releases/latest/download/ShadowLinguaCompanion-windows-x64-setup.exe), and [companion workflow runs](https://github.com/arliaghat/ShadowLingua/actions/workflows/companion-release.yml).
+See the [v0.2.1 GitHub Release](https://github.com/arliaghat/ShadowLingua/releases/tag/v0.2.1), [direct Windows installer download](https://github.com/arliaghat/ShadowLingua/releases/latest/download/ShadowLinguaCompanion-windows-x64-setup.exe), and [companion workflow run](https://github.com/arliaghat/ShadowLingua/actions/runs/52748088984).
 
 ## User-facing limitations
 

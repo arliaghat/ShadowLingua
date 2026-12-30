@@ -43,17 +43,18 @@ The web app does not run speech recognition itself and does not require VS Code.
 
 ### Windows x64 installation
 
-The Windows x64 installer is available from the [ShadowLingua v0.2.0 GitHub Release](https://github.com/arliaghat/ShadowLingua/releases/tag/v0.2.0). You can also [download the installer directly](https://github.com/arliaghat/ShadowLingua/releases/latest/download/ShadowLinguaCompanion-windows-x64-setup.exe).
+The Windows x64 installer is available from the [ShadowLingua v0.2.1 GitHub Release](https://github.com/arliaghat/ShadowLingua/releases/tag/v0.2.1). You can also [download the installer directly](https://github.com/arliaghat/ShadowLingua/releases/latest/download/ShadowLinguaCompanion-windows-x64-setup.exe).
 
-1. Open the website and select **Download companion installer**, or use the direct download link above.
-2. Run `ShadowLinguaCompanion-windows-x64-setup.exe`. Windows may show a security warning because the installer is unsigned.
-3. Return to the website and follow the first-run prompt to download the caption models.
+1. Download and run `ShadowLinguaCompanion-windows-x64-setup.exe` from the latest release. If an older companion is running, close it first so the update can replace it.
+2. Return to the website, refresh the page, and follow the first-run prompt to download the caption models.
 
-The release contains the Windows x64 installer only (307,833,500 bytes, approximately 293.6 MiB). The asset was uploaded from the Actions artifact and its download URL was verified, but the installer was not run during this update. See [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md) for the status snapshot.
+Version 0.2.1 fixes model-download failures in the headless companion caused by Hugging Face progress output trying to write to a missing console.
+
+Windows may show a security warning because the installer is unsigned. The release contains the Windows x64 installer only (307,824,901 bytes, approximately 293.6 MiB). See [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md) for the status snapshot.
 
 ### macOS and Linux
 
-Installers are not currently confirmed available for macOS or Linux. The latest reported build results were: macOS ARM64 failed due to runner configuration, Linux x64 failed, and macOS Intel was still pending at the time of the last check. These statuses may have changed; see [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md).
+Installers are not currently available for macOS or Linux. In the `v0.2.1` workflow, macOS ARM64 was cancelled, Linux x64 failed in backend tests, and macOS Intel was still queued at the last check. See [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md).
 
 When available, companion installers download pinned model revisions directly from Hugging Face, not from this repository, and need about 3 GB of free disk space. Models are stored under `%LOCALAPPDATA%\ShadowLingua` on Windows, `~/Library/Application Support/ShadowLingua` on macOS, and `$XDG_DATA_HOME/ShadowLingua` (or `~/.local/share/ShadowLingua`) on Linux. The NLLB Persian translation model is licensed CC-BY-NC-4.0 and is not for commercial use.
 
