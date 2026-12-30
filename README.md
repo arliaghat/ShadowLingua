@@ -43,14 +43,13 @@ The web app does not run speech recognition itself and does not require VS Code.
 
 ### Windows x64 installation
 
-The Windows x64 installer is currently reported as an Actions artifact named `installers-windows-x64` (approximately 293 MB), rather than a verified GitHub Release download:
+The Windows x64 installer is available from the [ShadowLingua v0.2.0 GitHub Release](https://github.com/arliaghat/ShadowLingua/releases/tag/v0.2.0). You can also [download the installer directly](https://github.com/arliaghat/ShadowLingua/releases/latest/download/ShadowLinguaCompanion-windows-x64-setup.exe).
 
-1. Open the [companion workflow runs](https://github.com/arliaghat/ShadowLingua/actions/workflows/companion-release.yml).
-2. Open the successful Windows x64 run and download the `installers-windows-x64` artifact.
-3. Extract the downloaded artifact and run the Windows setup installer inside it. Windows may show a security warning because the installer is unsigned.
-4. Open the website and follow the first-run prompt to download the caption models.
+1. Open the website and select **Download companion installer**, or use the direct download link above.
+2. Run `ShadowLinguaCompanion-windows-x64-setup.exe`. Windows may show a security warning because the installer is unsigned.
+3. Return to the website and follow the first-run prompt to download the caption models.
 
-The artifact and its contents have not been independently downloaded or tested for this documentation update. The `v0.2.0` tag is reported as pushed, but publication of a GitHub Release with installer assets has not been verified. See [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md) for the status snapshot.
+The release contains the Windows x64 installer only (307,833,500 bytes, approximately 293.6 MiB). The asset was uploaded from the Actions artifact and its download URL was verified, but the installer was not run during this update. See [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md) for the status snapshot.
 
 ### macOS and Linux
 
