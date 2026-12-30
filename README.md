@@ -1,6 +1,8 @@
 # ShadowLingua
 
-ShadowLingua is a desktop-first English/German video shadowing workspace. It supports YouTube videos through the official YouTube IFrame Player API and local MP4/WebM files. Learning data and generated captions are saved separately in browser storage.
+ShadowLingua is an English/German video shadowing workspace for YouTube embeds and local MP4/WebM files. Learning data and generated captions are saved separately in browser storage.
+
+**Live website:** [Open ShadowLingua](https://arliaghat.github.io/ShadowLingua/)
 
 ## Start the app
 
@@ -25,7 +27,7 @@ $env:Path = "$nodeDir;$env:Path"
 & (Join-Path $nodeDir 'npm.cmd') run dev
 ```
 
-## First version
+## Features
 
 - **Video:** YouTube links and local MP4/WebM files; shared play/pause, seeking, volume, speed, fullscreen, timeline, and remembered playback position.
 - **Subtitles:** Import an original SRT/WebVTT file and an optional Persian SRT/WebVTT file. Translation cues are paired by order; edit any Persian cue in the transcript sidebar. YouTube captions are not extracted.
@@ -33,15 +35,38 @@ $env:Path = "$nodeDir;$env:Path"
 - **Learning library:** Favorites, notes, vocabulary, session count, theme, subtitle visibility/font size, practice settings, subtitle pairs, and playback position are stored in browser local storage.
 - **Demonstration captions:** The English and German sample cues with Persian translations are example data for exploring the interface. Choose “English demo” or “German demo” to switch sample languages. They are not a transcript of an opened video.
 
-## GitHub Pages and the caption companion
+## Published website and caption companion
 
-The web app can be deployed as a static site with GitHub Pages; the workflow in `.github/workflows/pages.yml` builds and publishes it after pushes to `main` or `master`. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
+The static web app is published at [arliaghat.github.io/ShadowLingua](https://arliaghat.github.io/ShadowLingua/). GitHub Pages build and deployment success were reported for the project; these results have not been independently verified as part of this documentation update.
 
-The GitHub Pages site does not run speech recognition itself. Users install the local caption companion from a GitHub Release. The companion starts in the background at sign-in and accepts requests only on `127.0.0.1`; the browser may ask permission to connect to the user's local network. The first-run setup in the web app guides users through installing the companion and downloading the models. The companion downloads pinned model revisions directly from Hugging Face, not from this repository, and needs about 3 GB of free disk space. The models are stored under `%LOCALAPPDATA%\ShadowLingua` on Windows, `~/Library/Application Support/ShadowLingua` on macOS, and `$XDG_DATA_HOME/ShadowLingua` (or `~/.local/share/ShadowLingua`) on Linux. The NLLB Persian translation model is licensed CC-BY-NC-4.0 and is not for commercial use.
+The web app does not run speech recognition itself and does not require VS Code. Automatic captions need the local caption companion, which starts in the background at sign-in and accepts requests only on `127.0.0.1`. The browser may ask permission to connect to the user's local network. The first-run setup guides users through installing the companion and downloading models.
 
-To build installers, push a version tag such as `v0.2.0` with `git tag v0.2.0` followed by `git push origin v0.2.0`. The `companion-release.yml` workflow creates a Windows x64 installer, macOS x64 and Apple Silicon installers, and a Linux x64 Debian/Ubuntu package. The installers are currently unsigned, so the operating system may show a security warning. Linux support is currently limited to Debian-based x64 distributions.
+### Windows x64 installation
 
-Learning data remains in each user's browser storage. Local video files and offline caption processing remain on the user's computer. YouTube playback still requires an internet connection. Azure processing remains optional and requires the user to configure credentials in the companion's data directory and confirm cloud processing.
+The Windows x64 installer is currently reported as an Actions artifact named `installers-windows-x64` (approximately 293 MB), rather than a verified GitHub Release download:
+
+1. Open the [companion workflow runs](https://github.com/arliaghat/ShadowLingua/actions/workflows/companion-release.yml).
+2. Open the successful Windows x64 run and download the `installers-windows-x64` artifact.
+3. Extract the downloaded artifact and run the Windows setup installer inside it. Windows may show a security warning because the installer is unsigned.
+4. Open the website and follow the first-run prompt to download the caption models.
+
+The artifact and its contents have not been independently downloaded or tested for this documentation update. The `v0.2.0` tag is reported as pushed, but publication of a GitHub Release with installer assets has not been verified. See [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md) for the status snapshot.
+
+### macOS and Linux
+
+Installers are not currently confirmed available for macOS or Linux. The latest reported build results were: macOS ARM64 failed due to runner configuration, Linux x64 failed, and macOS Intel was still pending at the time of the last check. These statuses may have changed; see [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md).
+
+When available, companion installers download pinned model revisions directly from Hugging Face, not from this repository, and need about 3 GB of free disk space. Models are stored under `%LOCALAPPDATA%\ShadowLingua` on Windows, `~/Library/Application Support/ShadowLingua` on macOS, and `$XDG_DATA_HOME/ShadowLingua` (or `~/.local/share/ShadowLingua`) on Linux. The NLLB Persian translation model is licensed CC-BY-NC-4.0 and is not for commercial use.
+
+Learning data remains in each user's browser storage. Local video files and offline caption processing remain on the user's computer. YouTube playback still requires an internet connection. Azure processing is optional and requires credentials in the companion's data directory and per-video confirmation; Azure usage may incur charges under the user's account.
+
+## Known limitations
+
+- Automatic preprocessing supports local MP4/WebM files only. It does not extract captions from YouTube or other websites, or bypass DRM, authentication, or platform restrictions.
+- Live captions require the local companion, both models, a supported browser with `HTMLMediaElement.captureStream()` (tested with Chromium/Chrome), and a video codec that the browser can decode. If inference falls behind, some speech may be skipped.
+- The model download needs several gigabytes of local storage. Review generated captions and translations because speech recognition and translation can make mistakes.
+- NLLB is licensed CC-BY-NC-4.0 and must not be used commercially. Voice recording and pronunciation assessment are future features.
+- Companion installers are unsigned and may trigger operating-system security warnings. Linux packaging, when available, is limited to Debian-based x64 distributions.
 
 ## Automatic captions during development
 
